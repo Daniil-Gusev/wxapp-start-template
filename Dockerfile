@@ -153,7 +153,7 @@ RUN --mount=type=cache,target=/var/cache/dnf,sharing=locked,id=dnf-arm64 \
     fi
 WORKDIR /opt/wxWidgets-${WX_VERSION}
 RUN mkdir build-static-release && cd build-static-release && \
-    webview_opt=""; [ "${WITH_WEBVIEW}" = "true" ] && webview_opt="--enable-webview"; \
+    if [ "${WITH_WEBVIEW}" = "true" ]; then webview_opt="--enable-webview"; else webview_opt="--disable-webview"; fi; \
     ../configure --prefix=/opt/wx-linux-arm64 ${WX_COMMON_OPTS} ${webview_opt} --with-gtk=3 --with-libcurl > /dev/null && \
     make -j$(nproc) > /dev/null && make install > /dev/null
 
@@ -174,7 +174,7 @@ ENV LDFLAGS="-static -static-libgcc -static-libstdc++" \
     CXXFLAGS="-static-libgcc -static-libstdc++"
 WORKDIR /opt/wxWidgets-${WX_VERSION}
 RUN mkdir build-static-release && cd build-static-release && \
-    webview_opt=""; [ "${WITH_WEBVIEW}" = "true" ] && webview_opt="--enable-webview"; \
+    if [ "${WITH_WEBVIEW}" = "true" ]; then webview_opt="--enable-webview"; else webview_opt="--disable-webview"; fi; \
     ../configure --prefix=/opt/wx-win64 --host=${MINGW_TARGET} ${WX_COMMON_OPTS} ${webview_opt} ${WX_MINGW_OPTS} > /dev/null && \
     make -j$(nproc) > /dev/null && make install > /dev/null
 
@@ -193,7 +193,8 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked,id=apt-ubuntu22-amd6
     DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ${DEBIAN_WEBKIT41_GUI_PKGS} > /dev/null
 WORKDIR /opt/wxWidgets-${WX_VERSION}
 RUN mkdir build-static-release && cd build-static-release && \
-    ../configure --prefix=/opt/wx-linux-amd64-webkit41 ${WX_COMMON_OPTS} --enable-webview --with-gtk=3 --with-libcurl > /dev/null && \
+    if [ "${WITH_WEBVIEW}" = "true" ]; then webview_opt="--enable-webview"; else webview_opt="--disable-webview"; fi; \
+    ../configure --prefix=/opt/wx-linux-amd64 ${WX_COMMON_OPTS} ${webview_opt} --with-gtk=3 --with-libcurl > /dev/null && \
     make -j$(nproc) > /dev/null && make install > /dev/null
 
 FROM --platform=linux/arm64 base-ubuntu2204-arm64 AS wx-linux-arm64-webkit41
