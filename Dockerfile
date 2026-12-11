@@ -10,6 +10,8 @@ ARG WX_COMMON_OPTS="--disable-shared --enable-optimise --disable-debug --disable
 ARG WX_MINGW_OPTS="--with-msw --enable-accessibility --with-winhttp"
 ARG MINGW_TARGET="x86_64-w64-mingw32"
 ARG WITH_WEBVIEW=false
+# Extra options passed verbatim to `meson setup` (word-split on spaces), e.g. "-Dbuildtype=release -Dfoo=bar".
+ARG MESON_ARGS=""
 ARG APT_MIRROR_UBUNTU=archive.ubuntu.com
 ARG APT_MIRROR_UBUNTU_PORTS=ports.ubuntu.com
 ARG APT_MIRROR_UBUNTU_SECURITY=security.ubuntu.com
@@ -20,7 +22,7 @@ FROM --platform=linux/amd64 almalinux:8 AS base-amd64
 ARG WX_VERSION
 ARG ALMA_BASE_PKGS
 RUN --mount=type=cache,target=/var/cache/dnf,sharing=locked,id=dnf-amd64 \
-    dnf install -y ${ALMA_BASE_PKGS} > /dev/null&& \
+    dnf install -y ${ALMA_BASE_PKGS} > /dev/null && \
     dnf config-manager --set-enabled powertools > /dev/null && \
     dnf install -y gcc-toolset-14-gcc gcc-toolset-14-gcc-c++ gcc-toolset-14-binutils > /dev/null
 ENV PATH="/opt/rh/gcc-toolset-14/root/usr/bin:${PATH}"
@@ -255,9 +257,10 @@ ENV PATH="/opt/wx-linux-arm64-webkit41/bin:${PATH}"
 
 FROM --platform=linux/amd64 tools-linux-amd64 AS compile-linux-amd64
 ARG WITH_WEBVIEW
+ARG MESON_ARGS
 COPY . /src
 WORKDIR /src
-RUN meson setup build --wipe -Dwith_webview=${WITH_WEBVIEW} && ninja -C build
+RUN meson setup build --wipe -Dwith_webview=${WITH_WEBVIEW} ${MESON_ARGS} && ninja -C build
 
 FROM compile-linux-amd64 AS build-linux-amd64
 RUN ninja -C build package > /dev/null && mkdir -p /out/linux-amd64 && cp -r build/packages/. /out/linux-amd64/
@@ -267,9 +270,10 @@ COPY --from=build-linux-amd64 /out/linux-amd64 /
 
 FROM --platform=linux/arm64 tools-linux-arm64 AS compile-linux-arm64
 ARG WITH_WEBVIEW
+ARG MESON_ARGS
 COPY . /src
 WORKDIR /src
-RUN meson setup build --wipe -Dwith_webview=${WITH_WEBVIEW} && ninja -C build
+RUN meson setup build --wipe -Dwith_webview=${WITH_WEBVIEW} ${MESON_ARGS} && ninja -C build
 
 FROM compile-linux-arm64 AS build-linux-arm64
 RUN ninja -C build package > /dev/null && mkdir -p /out/linux-arm64 && cp -r build/packages/. /out/linux-arm64/
@@ -279,9 +283,10 @@ COPY --from=build-linux-arm64 /out/linux-arm64 /
 
 FROM --platform=linux/amd64 tools-win64 AS compile-win64
 ARG WITH_WEBVIEW
+ARG MESON_ARGS
 COPY . /src
 WORKDIR /src
-RUN meson setup build --wipe -Dwith_webview=${WITH_WEBVIEW} --cross-file toolchains/windows-mingw64-static-cross.txt && ninja -C build
+RUN meson setup build --wipe -Dwith_webview=${WITH_WEBVIEW} ${MESON_ARGS} --cross-file toolchains/windows-mingw64-static-cross.txt && ninja -C build
 
 FROM compile-win64 AS build-win64
 RUN ninja -C build package > /dev/null && mkdir -p /out/win64 && cp -r build/packages/. /out/win64/
@@ -291,9 +296,10 @@ COPY --from=build-win64 /out/win64 /
 
 FROM --platform=linux/amd64 tools-linux-amd64-webkit41 AS compile-linux-amd64-webkit41
 ARG WITH_WEBVIEW
+ARG MESON_ARGS
 COPY . /src
 WORKDIR /src
-RUN meson setup build --wipe -Dwith_webview=${WITH_WEBVIEW} && ninja -C build
+RUN meson setup build --wipe -Dwith_webview=${WITH_WEBVIEW} ${MESON_ARGS} && ninja -C build
 
 FROM compile-linux-amd64-webkit41 AS build-linux-amd64-webkit41
 RUN ninja -C build package > /dev/null && mkdir -p /out/linux-amd64-webkit41 && cp -r build/packages/. /out/linux-amd64-webkit41/
@@ -303,9 +309,10 @@ COPY --from=build-linux-amd64-webkit41 /out/linux-amd64-webkit41 /
 
 FROM --platform=linux/arm64 tools-linux-arm64-webkit41 AS compile-linux-arm64-webkit41
 ARG WITH_WEBVIEW
+ARG MESON_ARGS
 COPY . /src
 WORKDIR /src
-RUN meson setup build --wipe -Dwith_webview=${WITH_WEBVIEW} && ninja -C build
+RUN meson setup build --wipe -Dwith_webview=${WITH_WEBVIEW} ${MESON_ARGS} && ninja -C build
 
 FROM compile-linux-arm64-webkit41 AS build-linux-arm64-webkit41
 RUN ninja -C build package > /dev/null && mkdir -p /out/linux-arm64-webkit41 && cp -r build/packages/. /out/linux-arm64-webkit41/
